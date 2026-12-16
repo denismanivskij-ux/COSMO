@@ -1,1 +1,46 @@
 
+name: Build COSMO APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Extract project
+        run: |
+          unzip -q COSMO_Android_Project_with_Cloud_Build.zip -d source
+
+      - name: Build APK
+        run: |
+          FILE=$(find source -name gradlew -type f | head -n 1)
+          if [ -z "$FILE" ]; then
+            echo "Gradle wrapper not found"
+            exit 1
+          fi
+          cd "$(dirname "$FILE")"
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: COSMO-APK
+          path: source/**/build/outputs/apk/**/*.apk
+          
